@@ -1,0 +1,211 @@
+<!DOCTYPE html>
+<html lang="es">
+    <head>
+        <meta charset="UTF-8">
+        <meta name="viewport" content="width=device-width, initial-scale=1.0">
+        <title>Gestión de Candidatos</title>
+        <link
+            href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css"
+            rel="stylesheet">
+        <link
+            href="https://cdnjs.cloudflare.com/ajax/libs/animate.css/4.1.1/animate.min.css"
+            rel="stylesheet">
+        <link
+            href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css"
+            rel="stylesheet">
+        <script
+            src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+        <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+        <style>
+        body { background-color: #f8f9fa; }
+        .btn { transition: all 0.2s ease-in-out; }
+        .btn:hover { transform: scale(1.05); }
+    </style>
+    </head>
+    <body class="bg-light">
+
+        <nav class="navbar navbar-expand-lg navbar-dark bg-primary shadow">
+            <div class="container">
+                <a class="navbar-brand fw-bold" href="#">Gestión Talento</a>
+                <div>
+                    <a href="/clientes/"
+                        class="btn btn-light btn-sm me-2">Clientes</a>
+                    <a href="/ofertas/"
+                        class="btn btn-light btn-sm me-2">Ofertas</a>
+                    <a href="/ordenes/"
+                        class="btn btn-light btn-sm me-2">Órdenes</a>
+                    <a href="/candidatos/"
+                        class="btn btn-warning btn-sm me-2">Candidatos</a>
+
+                </div>
+            </div>
+        </nav>
+
+        <div class="container py-4 animate__animated animate__fadeIn">
+            <h1 class="text-center mb-4 fw-bold">Candidatos</h1>
+
+            <div class="text-end mb-3">
+                <button class="btn btn-success" data-bs-toggle="modal"
+                    data-bs-target="#modalCandidato">
+                    <i class="fa fa-plus"></i> Nuevo Candidato
+                </button>
+            </div>
+
+            <table class="table table-striped table-hover shadow-sm">
+                <thead class="table-primary">
+                    <tr>
+                        <th>ID</th><th>Nombre</th><th>Documento</th><th>Acciones</th>
+                    </tr>
+                </thead>
+                <tbody id="tablaCandidatos"></tbody>
+            </table>
+        </div>
+
+        <!-- Modal Nuevo Candidato -->
+        <div class="modal fade" id="modalCandidato" tabindex="-1"
+            aria-hidden="true">
+            <div class="modal-dialog">
+                <form class="modal-content" onsubmit="guardarCandidato(event)">
+                    <div class="modal-header bg-primary text-white">
+                        <h5 class="modal-title">Nuevo Candidato</h5>
+                        <button type="button" class="btn-close btn-close-white"
+                            data-bs-dismiss="modal"></button>
+                    </div>
+                    <div class="modal-body">
+                        <input id="nombre" class="form-control mb-2"
+                            placeholder="Nombre" required>
+                        <input id="apellido" class="form-control mb-2"
+                            placeholder="Apellido" required>
+                        <input id="tipo_documento" class="form-control mb-2"
+                            placeholder="Tipo Documento" required>
+                        <input id="documento" class="form-control mb-2"
+                            placeholder="Documento" required>
+                        <input id="ciudad_domicilio" class="form-control mb-2"
+                            placeholder="Ciudad Domicilio" required>
+                    </div>
+                    <div class="modal-footer">
+                        <button class="btn btn-secondary"
+                            data-bs-dismiss="modal">Cancelar</button>
+                        <button class="btn btn-success"
+                            type="submit">Guardar</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+
+        <!-- Modal Ver Info -->
+        <div class="modal fade" id="modalVerInfo" tabindex="-1"
+            aria-hidden="true">
+            <div class="modal-dialog modal-lg">
+                <div class="modal-content animate__animated animate__zoomIn">
+                    <div class="modal-header bg-info text-white">
+                        <h5 class="modal-title">Detalles del Candidato</h5>
+                        <button type="button" class="btn-close btn-close-white"
+                            data-bs-dismiss="modal"></button>
+                    </div>
+                    <div class="modal-body" id="detalleCandidato">
+                        <!-- Aquí se inserta la info -->
+                    </div>
+                    <div class="modal-footer">
+                        <button class="btn btn-secondary"
+                            data-bs-dismiss="modal">Cerrar</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <script>
+const API = "/api";
+
+async function guardarCandidato(e){
+    e.preventDefault();
+    let data = {
+        nombre: nombre.value,
+        apellido: apellido.value,
+        tipo_documento: tipo_documento.value,
+        documento: documento.value,
+        ciudad_domicilio: ciudad_domicilio.value
+    };
+    await fetch(`${API}/candidatos/`, {method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(data)});
+    Swal.fire("Éxito", "Candidato creado correctamente", "success");
+    document.querySelector("#modalCandidato .btn-close").click();
+    cargarCandidatos();
+}
+
+async function cargarCandidatos(){
+    let res = await fetch(`${API}/candidatos/`);
+    let datos = await res.json();
+    tablaCandidatos.innerHTML = "";
+    datos.forEach(c=>{
+        tablaCandidatos.innerHTML += `
+        <tr class="animate__animated animate__fadeInUp">
+            <td>${c.id}</td>
+            <td>${c.nombre} ${c.apellido}</td>
+            <td>${c.documento}</td>
+            <td>
+                <button class="btn btn-info btn-sm" onclick="verInfo(${c.id})"><i class="fa fa-eye"></i></button>
+                <button class="btn btn-primary btn-sm" onclick="asociarOferta(${c.id})"><i class="fa fa-briefcase"></i></button>
+                <button class="btn btn-secondary btn-sm" onclick="asociarOrden(${c.id})"><i class="fa fa-file-contract"></i></button>
+                <button class="btn btn-danger btn-sm" onclick="inhabilitarCandidato(${c.id})"><i class="fa fa-ban"></i></button>
+            </td>
+        </tr>`;
+    });
+}
+
+async function verInfo(id){
+    let res = await fetch(`${API}/candidatos/${id}/`);
+    let c = await res.json();
+    detalleCandidato.innerHTML = `
+      <div class="row">
+        <div class="col-md-6"><strong>Nombre:</strong> ${c.nombre}</div>
+        <div class="col-md-6"><strong>Apellido:</strong> ${c.apellido}</div>
+        <div class="col-md-6"><strong>Tipo Documento:</strong> ${c.tipo_documento}</div>
+        <div class="col-md-6"><strong>Documento:</strong> ${c.documento}</div>
+        <div class="col-md-6"><strong>Ciudad Domicilio:</strong> ${c.ciudad_domicilio}</div>
+        <div class="col-md-6"><strong>Oferta ID:</strong> ${c.oferta || "No asignada"}</div>
+        <div class="col-md-6"><strong>Orden ID:</strong> ${c.orden || "No asignada"}</div>
+      </div>
+    `;
+    new bootstrap.Modal(document.getElementById('modalVerInfo')).show();
+}
+
+async function inhabilitarCandidato(id){
+    await fetch(`${API}/candidatos/${id}/inhabilitar/`, {method:"PATCH"});
+    Swal.fire("Inhabilitado", "El candidato ha sido inhabilitado", "warning");
+    cargarCandidatos();
+}
+
+async function asociarOferta(id){
+    let oferta_id = await Swal.fire({
+        title: "Asociar Oferta",
+        input: "text",
+        inputLabel: "ID de la oferta",
+        showCancelButton: true
+    });
+    if(oferta_id.value){
+        await fetch(`${API}/candidatos/${id}/asociar_oferta/`, {method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({oferta_id: oferta_id.value})});
+        Swal.fire("Éxito", "Oferta asociada", "success");
+        cargarCandidatos();
+    }
+}
+
+async function asociarOrden(id){
+    let orden_id = await Swal.fire({
+        title: "Asociar Orden",
+        input: "text",
+        inputLabel: "ID de la orden",
+        showCancelButton: true
+    });
+    if(orden_id.value){
+        await fetch(`${API}/candidatos/${id}/asociar_orden/`, {method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({orden_id: orden_id.value})});
+        Swal.fire("Éxito", "Orden asociada", "success");
+        cargarCandidatos();
+    }
+}
+
+document.addEventListener("DOMContentLoaded", ()=>{
+    cargarCandidatos();
+});
+</script>
+    </body>
+</html>
